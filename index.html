@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سباق الضرب - تحدي الذكاء</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-green: #0aff0a;
+            --neon-red: #ff003c;
+            --bg-dark: #050510;
+            --whatsapp: #25D366;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Cairo', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Styling */
+        .ui-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(5, 5, 16, 0.98);
+            z-index: 10;
+            overflow-y: auto;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin: 5px 0;
+            color: var(--neon-blue);
+            text-shadow: 0 0 15px var(--neon-blue);
+            text-align: center;
+        }
+
+        h2 { font-size: 1rem; margin: 5px 0; color: #ccc; }
+        
+        /* Game Description Style */
+        .game-desc {
+            color: #aaa;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 15px;
+            max-width: 90%;
+            line-height: 1.4;
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Grid & Buttons */
+        .grid-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px; /* Reduced gap */
+            margin: 5px;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        .num-btn, .diff-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--neon-blue);
+            color: white;
+            font-size: 1rem; /* Smaller font */
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            padding: 8px 0; /* Reduced padding */
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .diff-btn { 
+            border-color: var(--neon-pink); 
+            font-size: 0.9rem;
+        }
+
+        .num-btn.selected {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .diff-btn.selected {
+            background: var(--neon-pink);
+            color: white;
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        .start-btn {
+            margin-top: 15px;
+            padding: 10px 40px;
+            font-size: 1.2rem;
+            background: var(--neon-green);
+            color: black;
+            border: none;
+            border-radius: 50px;
+            font-weight: 900;
+            font-family: 'Cairo', sans-serif;
+            box-shadow: 0 0 15px var(--neon-green);
+            cursor: pointer;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        .secondary-btn {
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            margin-top: 10px;
+            box-shadow: none;
+        }
+
+        /* Developer Box */
+        .dev-box {
+            margin-top: 15px;
+            padding: 8px 20px;
+            background: rgba(37, 211, 102, 0.1);
+            border: 2px solid var(--whatsapp);
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            width: 90%;
+            max-width: 350px;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none; 
+        }
+
+        .dev-box:active { transform: scale(0.95); background: rgba(37, 211, 102, 0.3); }
+
+        .whatsapp-icon {
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .whatsapp-icon svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--whatsapp);
+        }
+
+        .dev-text {
+            color: var(--whatsapp);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .dev-sub {
+            display: block;
+            color: #aaa;
+            font-size: 0.7rem;
+        }
+
+        /* In-Game HUD */
+        #hud {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* Compact Header */
+        .hud-header {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0 15px;
+            box-sizing: border-box;
+        }
+
+        .score-box {
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            font-weight: bold;
+            text-shadow: 0 0 5px black;
+        }
+
+        .exit-btn {
+            pointer-events: auto;
+            background: rgba(255, 0, 60, 0.3);
+            border: 1px solid var(--neon-red);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        /* Compact Target Display */
+        .target-display {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            /* Minimalist Design */
+            background: rgba(0, 0, 0, 0.4); 
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 5px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .target-equation {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: white;
+            direction: ltr; 
+            letter-spacing: 2px;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .progress-bar-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--neon-green);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Result Screen Stats */
+        .stat-row {
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 300px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bad-stat { color: var(--neon-red); }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="ui-screen">
+            <h1>سباق الضرب 🚀</h1>
+            
+            <p class="game-desc">
+                انطلق بالسفينة والتقط الإجابة الصحيحة لتفوز!<br>
+                تجنب الاصطدام بالأرقام الخاطئة.
+            </p>
+
+            <h2>اختر مستوى الصعوبة</h2>
+            <div class="grid-selector" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="diff-btn" onclick="setDiff('easy', this)">سهل</div>
+                <div class="diff-btn selected" onclick="setDiff('medium', this)">متوسط</div>
+                <div class="diff-btn" onclick="setDiff('hard', this)">صعب</div>
+            </div>
+
+            <h2>اختر الجدول</h2>
+            <!-- Made grid 5 columns to save vertical space -->
+            <div class="grid-selector" id="level-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
+
+            <button class="start-btn" onclick="startGame()">ابدأ اللعب</button>
+
+            <!-- Developer Box -->
+            <a id="wa-link-start" class="dev-box" href="#" target="_blank">
+                <div class="whatsapp-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="dev-text">تطوير: محمد جبلي</div>
+                    <span class="dev-sub">اضغط للتواصل عبر واتساب</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-header">
+                <div class="exit-btn" onclick="endGame('quit')">✕</div>
+                <div class="score-box">نقاط: <span id="score-val">0</span></div>
+            </div>
+            
+            <div class="target-display">
+                <div class="target-equation" id="target-eq">5 x 1 = ?</div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- Summary / Game Over Screen -->
+        <div id="summary-screen" class="ui-screen hidden">
+            <h1 id="summary-title" style="color: white">انتهت اللعبة</h1>
+            
+            <!-- Duration Display -->
+            <div class="stat-row">
+                <span>مدة الجولة:</span>
+                <span id="duration-val" style="color: var(--neon-blue); font-weight: bold; direction: ltr;">00:00</span>
+            </div>
+            
+            <!-- Result/Error Box -->
+            <div class="stat-row" id="result-box" style="flex-direction: column; text-align: center; gap: 5px; height: auto;">
+                <span id="result-label" style="color: #aaa; font-size: 0.9rem;">توقفت عند:</span>
+                <div style="direction: ltr; font-size: 1.8rem; font-weight: bold; color: white;">
+                    <span id="fail-equation">5 × 1</span>
+                </div>
+                <div id="correct-answer-display" style="color: var(--neon-green); font-size: 1.1rem; margin-top: 5px;">
+                    <!-- Will be filled by JS -->
+                </div>
+            </div>
+
+            <button class="start-btn" onclick="shareGame()">مشاركة اللعبة 🔗</button>
+            <button class="start-btn secondary-btn" onclick="showHome()">القائمة الرئيسية 🏠</button>
+
+             <!-- Developer Box -->
+             <a id="wa-link-end" class="dev-box" href="#" target="_blank" style="margin-top: 30px;">
+                <div class="whatsapp-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="dev-text">تطوير: محمد جبلي</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * AUDIO SYSTEM
+         */
+        const AudioSys = {
+            ctx: null,
+            init: function() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            },
+            playTone: function(freq, type, duration) {
+                if(!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, this.ctx.currentTime + duration);
+                osc.stop(this.ctx.currentTime + duration);
+            },
+            playSuccess: function() {
+                this.playTone(600, 'sine', 0.1);
+                setTimeout(() => this.playTone(900, 'sine', 0.2), 100);
+            },
+            playFail: function() {
+                this.playTone(150, 'sawtooth', 0.4);
+                setTimeout(() => this.playTone(100, 'sawtooth', 0.4), 100);
+            }
+        };
+
+        /**
+         * GAME ENGINE
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let cw, ch;
+        let lanes = [];
+        
+        // Game State
+        let state = {
+            active: false,
+            difficulty: 'medium', // easy, medium, hard
+            table: 5,
+            factor: 1,
+            maxFactor: 1, // New: Track highest reached factor
+            score: 0,
+            speed: 0,
+            baseSpeed: 6,
+            lastSpawn: 0,
+            startTime: 0 
+        };
+
+        // Entities
+        let player;
+        let orbs = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // --- Classes ---
+
+        class Player {
+            constructor() {
+                this.lane = 1; 
+                this.y = ch - 160;
+                this.x = lanes[1];
+                this.targetX = lanes[1];
+                this.width = 50;
+                this.tilt = 0;
+            }
+
+            move(dir) {
+                if (dir === -1 && this.lane > 0) this.lane--;
+                else if (dir === 1 && this.lane < 2) this.lane++;
+                this.targetX = lanes[this.lane];
+                this.tilt = dir * 0.4;
+            }
+
+            update() {
+                this.x += (this.targetX - this.x) * 0.15;
+                this.tilt *= 0.9;
+
+                // Draw Ship
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.tilt);
+
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#0ff';
+                
+                // Body
+                ctx.fillStyle = '#000';
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 3;
+                
+                ctx.beginPath();
+                ctx.moveTo(0, -40);
+                ctx.lineTo(-25, 30);
+                ctx.lineTo(0, 20);
+                ctx.lineTo(25, 30);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Engine
+                ctx.beginPath();
+                ctx.fillStyle = '#0ff';
+                ctx.arc(0, 25, 5 + Math.random()*3, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class Orb {
+            constructor(lane, val, isTarget) {
+                this.lane = lane;
+                this.x = lanes[lane];
+                this.y = -100;
+                this.val = val;
+                this.isTarget = isTarget;
+                this.del = false;
+                this.color = '#fff';
+            }
+
+            update() {
+                this.y += state.speed;
+                
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                // Unified look for all orbs until hit
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#0ff';
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 3;
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI*2);
+                ctx.stroke();
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.8)';
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.val, 0, 2);
+
+                ctx.restore();
+
+                if (Math.abs(this.y - player.y) < 60 && Math.abs(this.x - player.x) < 40) {
+                    this.del = true;
+                    handleCollision(this);
+                }
+
+                if (this.y > ch + 50) this.del = true;
+            }
+        }
+
+        class FloatingText {
+            constructor(text, x, y, color) {
+                this.text = text;
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.life = 1.0;
+                this.vy = -2;
+            }
+            update() {
+                this.y += this.vy;
+                this.life -= 0.02;
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.font = 'bold 28px Cairo';
+                ctx.textAlign = 'center';
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.vx = (Math.random()-0.5)*10;
+                this.vy = (Math.random()-0.5)*10;
+                this.life = 1;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.life -= 0.05;
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, 4, 4);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // --- Core Logic ---
+
+        function resize() {
+            cw = canvas.width = window.innerWidth;
+            ch = canvas.height = window.innerHeight;
+            lanes = [cw * 0.2, cw * 0.5, cw * 0.8];
+            if(player) player.targetX = lanes[player.lane];
+        }
+
+        function setDiff(diff, btn) {
+            state.difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        }
+
+        function startGame() {
+            // Apply Difficulty Settings
+            if (state.difficulty === 'easy') state.baseSpeed = 4;
+            else if (state.difficulty === 'medium') state.baseSpeed = 6;
+            else state.baseSpeed = 9;
+
+            player = new Player();
+            orbs = [];
+            floatingTexts = [];
+            particles = [];
+            state.score = 0;
+            state.factor = 1;
+            state.maxFactor = 1; // Reset max factor
+            state.speed = state.baseSpeed;
+            state.active = true;
+            state.startTime = Date.now(); // Start Timer
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('hud').style.display = 'block';
+            
+            AudioSys.init();
+            updateTargetUI();
+            loop();
+        }
+
+        function spawn() {
+            const correctVal = state.table * state.factor;
+            
+            // Distractors logic
+            let distractors = [
+                correctVal + (Math.random()>0.5?1:-1),
+                correctVal + (Math.random()>0.5?10:-10),
+                state.table * (Math.floor(Math.random()*9)+1)
+            ];
+
+            let laneIndices = [0, 1, 2].sort(() => Math.random() - 0.5);
+
+            // Add Correct Orb
+            orbs.push(new Orb(laneIndices[0], correctVal, true));
+            
+            // Distractors based on difficulty
+            orbs.push(new Orb(laneIndices[1], distractors[0], false));
+            
+            // Hard mode adds more clutter
+            if (state.difficulty === 'hard' || (state.difficulty === 'medium' && Math.random() > 0.4)) {
+                orbs.push(new Orb(laneIndices[2], distractors[1], false));
+            }
+        }
+
+        function handleCollision(orb) {
+            if (orb.isTarget) {
+                // Correct
+                AudioSys.playSuccess();
+                state.score += 10;
+                const eqText = `${state.table} × ${state.factor} = ${orb.val}`;
+                floatingTexts.push(new FloatingText(eqText, player.x, player.y - 50, '#0f0'));
+                
+                for(let i=0; i<10; i++) particles.push(new Particle(orb.x, orb.y, '#0f0'));
+
+                state.factor++;
+                // Update Max Factor reached
+                if (state.factor > state.maxFactor) state.maxFactor = state.factor;
+
+                if(state.factor > 10) {
+                    endGame('win');
+                } else {
+                    updateTargetUI();
+                    state.speed += 0.2;
+                }
+            } else {
+                // Wrong
+                AudioSys.playFail();
+                
+                // Visual explosion
+                for(let i=0; i<10; i++) particles.push(new Particle(orb.x, orb.y, '#f00'));
+
+                // --- NEW LOGIC: Reset to start of table instead of Game Over ---
+                
+                // Keep maxFactor as is (don't reset it), so we remember where they reached
+                
+                // 1. Reset Factor to 1 (Start over)
+                state.factor = 1;
+                
+                // 2. Reset Speed
+                state.speed = state.baseSpeed;
+                
+                // 3. Clear existing orbs
+                orbs = [];
+                
+                // 4. Visual Feedback
+                floatingTexts.push(new FloatingText("خطأ! العودة للبداية ↺", cw/2, ch/2, '#ff003c'));
+                
+                const flash = document.createElement('div');
+                flash.style.position = 'absolute';
+                flash.style.top = '0'; flash.style.left = '0';
+                flash.style.width = '100%'; flash.style.height = '100%';
+                flash.style.background = 'rgba(255, 0, 60, 0.3)';
+                flash.style.zIndex = '5';
+                flash.style.pointerEvents = 'none';
+                document.body.appendChild(flash);
+                setTimeout(() => flash.remove(), 300);
+
+                // 5. Update UI
+                updateTargetUI();
+                
+                // 6. Delay slightly
+                state.lastSpawn = Date.now() + 500;
+            }
+            document.getElementById('score-val').innerText = state.score;
+        }
+
+        function updateTargetUI() {
+            const eqDiv = document.getElementById('target-eq');
+            eqDiv.innerText = `${state.table} × ${state.factor} = ?`;
+            
+            const pct = ((state.factor - 1) / 10) * 100;
+            document.getElementById('progress-bar').style.width = pct + '%';
+        }
+
+        function endGame(reason) {
+            state.active = false;
+            document.getElementById('hud').style.display = 'none';
+            const screen = document.getElementById('summary-screen');
+            screen.classList.remove('hidden');
+            
+            // Calculate Duration
+            const diff = Date.now() - state.startTime;
+            const minutes = Math.floor(diff / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('duration-val').innerText = timeStr;
+
+            const title = document.getElementById('summary-title');
+            const resBox = document.getElementById('result-box');
+            const resLabel = document.getElementById('result-label');
+            const failEq = document.getElementById('fail-equation');
+            const corrAns = document.getElementById('correct-answer-display');
+
+            // Configure UI based on reason
+            if (reason === 'win') {
+                title.innerText = "ممتاز! أتممت الجدول";
+                title.style.color = "#0f0";
+                resBox.style.display = 'none'; 
+            } else {
+                // Quit button pressed (or any other exit)
+                // Show HIGHEST REACHED
+                title.innerText = "انتهت الجولة";
+                title.style.color = "#fff";
+                resBox.style.display = 'flex';
+                
+                resLabel.innerText = "أعلى مستوى وصلت إليه:";
+                
+                // Use state.maxFactor instead of state.factor
+                // Make sure maxFactor doesn't exceed 10 for display logic if they won, but here reason != win
+                let displayFactor = state.maxFactor > 10 ? 10 : state.maxFactor;
+                
+                failEq.innerText = `${state.table} × ${displayFactor}`;
+                
+                // Show solution for that highest level
+                corrAns.style.display = 'block';
+                corrAns.innerText = `الإجابة: ${state.table * displayFactor}`;
+            }
+        }
+
+        function loop() {
+            if (!state.active) return;
+
+            ctx.fillStyle = '#050510';
+            ctx.fillRect(0, 0, cw, ch);
+            
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+            ctx.beginPath();
+            lanes.forEach(x => { ctx.moveTo(x, 0); ctx.lineTo(x, ch); });
+            ctx.stroke();
+
+            // Spawn Logic
+            if (state.speed > 0) {
+                let spawnRate = (18000 / (state.speed*60)) * 100;
+                if (Date.now() - state.lastSpawn > spawnRate) {
+                    spawn();
+                    state.lastSpawn = Date.now();
+                }
+            }
+
+            player.update();
+
+            orbs.forEach((o, i) => {
+                o.update();
+                if(o.del) orbs.splice(i, 1);
+            });
+
+            particles.forEach((p, i) => {
+                p.update();
+                if(p.life <= 0) particles.splice(i, 1);
+            });
+
+            floatingTexts.forEach((t, i) => {
+                t.update();
+                if(t.life <= 0) floatingTexts.splice(i, 1);
+            });
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- Actions & Helpers ---
+
+        function showHome() {
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        function updateWALinks() {
+            const phone = "966505501575";
+            // تم تحديث اسم اللعبة هنا
+            const text = `السلام عليكم ورحمة الله وبركاته%0Aانا اتواصل معاك بخصوص لعبة سباق الضرب%0A${encodeURIComponent(window.location.href)}`;
+            const url = `https://wa.me/${phone}?text=${text}`;
+            
+            document.getElementById('wa-link-start').href = url;
+            document.getElementById('wa-link-end').href = url;
+        }
+
+        // دالة مشاركة اللعبة (وليس النتيجة فقط)
+        function shareGame() {
+            const motivationalText = `تحدي الأذكياء فقط! 🧠🔥\nلعبة "سباق الضرب" لجدول الضرب.. سريعة وممتعة جداً.\n\nأتحداك توصل للنهاية وتختم الجداول! 🚀\nجربها الآن من الرابط 👇`;
+            const url = window.location.href;
+            
+            // النص الكامل للنسخ اليدوي (للكمبيوتر)
+            const fullTextForClipboard = `${motivationalText}\n${url}`;
+
+            if (navigator.share) {
+                // للجوال (يدعم المشاركة المباشرة للتطبيقات)
+                navigator.share({
+                    title: 'تحدي سباق الضرب',
+                    text: motivationalText,
+                    url: url
+                }).catch(() => {
+                    // في حال ألغى المستخدم المشاركة أو حدث خطأ، لا نفعل شيئاً أو يمكننا النسخ كاحتياط
+                    // هنا سنكتفي بالمحاولة، وإذا فشل لا نزعج المستخدم
+                });
+            } else {
+                // للكمبيوتر (أو المتصفحات التي لا تدعم المشاركة) -> نسخ للحافظة
+                copyToClipboard(fullTextForClipboard);
+            }
+        }
+
+        function copyToClipboard(text) {
+            // إنشاء عنصر نصي مخفي للنسخ منه
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                // محاولة النسخ بالطريقة التقليدية المدعومة
+                document.execCommand('copy');
+                showToast("تم نسخ النتيجة والرابط! 📋");
+            } catch (err) {
+                showToast("فشل النسخ، حاول يدوياً");
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // إظهار رسالة منبثقة صغيرة (Toast)
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.innerText = msg;
+            toast.style.position = 'fixed';
+            toast.style.bottom = '80px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.background = 'var(--neon-green)';
+            toast.style.color = 'black';
+            toast.style.padding = '12px 24px';
+            toast.style.borderRadius = '30px';
+            toast.style.fontWeight = '900';
+            toast.style.zIndex = '2000';
+            toast.style.boxShadow = '0 0 15px var(--neon-green)';
+            toast.style.textAlign = 'center';
+            toast.style.minWidth = '200px';
+            toast.style.pointerEvents = 'none'; // عشان ما يغطي على الأزرار
+            
+            document.body.appendChild(toast);
+            
+            // إخفاء الرسالة بعد ثانيتين
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }, 2000);
+        }
+
+        // --- Controls ---
+        let touchX = 0;
+        window.addEventListener('touchstart', e => touchX = e.changedTouches[0].clientX);
+        window.addEventListener('touchend', e => {
+            if (!state.active) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            if(Math.abs(dx) > 30) player.move(dx > 0 ? 1 : -1);
+            else player.move(e.changedTouches[0].clientX > cw/2 ? 1 : -1);
+        });
+        window.addEventListener('keydown', e => {
+            if (!state.active) return;
+            if(e.key === 'ArrowLeft') player.move(-1);
+            if(e.key === 'ArrowRight') player.move(1);
+        });
+
+        // Setup Buttons
+        const grid = document.getElementById('level-grid');
+        for(let i=1; i<=10; i++) {
+            let btn = document.createElement('div');
+            btn.className = 'num-btn';
+            btn.innerText = i;
+            if(i===5) { btn.classList.add('selected'); state.table = 5; }
+            btn.onclick = () => {
+                document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                state.table = i;
+            }
+            grid.appendChild(btn);
+        }
+
+        window.onresize = resize;
+        resize();
+        updateWALinks(); 
+
+    </script>
+</body>
+</html>
